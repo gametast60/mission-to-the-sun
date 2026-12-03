@@ -1,0 +1,53 @@
+#problem-module .pf-steps {
+  display: flex;
+  gap: 12px;
+  margin: 24px 0;
+}
+#problem-module .pf-steps span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+#problem-module .pf-steps [aria-current] {
+  background: var(--green);
+  color: var(--bg);
+}
+#problem-module .pf-check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#problem-module .pf-check input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+#problem-module .pf-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+#problem-module .pf-editor-footer {
+  margin-top: 24px;
+  padding: 12px 0;
+}
+#problem-module #pf-answer {
+  min-height: 210px;
+}
+#problem-module .text-link {
+  display: inline-block;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  #problem-module .pf-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  #problem-module .pf-filters label:first-child {
+    grid-column: 1/-1;
+  }
+}
