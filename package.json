@@ -1,0 +1,17 @@
+{
+  "name": "second-brain",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "build": "node tools/build-service-worker.cjs",
+    "check": "node tools/build-service-worker.cjs --check",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "fake-indexeddb": "^6.2.8",
+    "prettier": "^3.10.1"
+  }
+}

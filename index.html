@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#193e34" />
+    <meta
+      name="description"
+      content="พื้นที่เก็บความคิด เชื่อมความรู้ และเปลี่ยนสิ่งที่เรียนรู้ให้เป็นผลงาน"
+    />
+    <title>Second Brain · พื้นที่ความคิด</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="assets/icon.svg" />
+    <link rel="apple-touch-icon" href="assets/icon-192.png" />
+    <link rel="stylesheet" href="src/shared/styles/base.css" />
+    <link rel="stylesheet" href="src/shared/styles/shell.css" />
+    <link
+      rel="stylesheet"
+      href="src/modules/problem-finder/styles/module.css"
+    />
+  </head>
+  <body>
+    <div class="module-switch" aria-label="เลือกส่วนใช้งาน">
+      <a href="#today" data-module-link="books">Book to Action</a>
+      <a href="#problems/home" data-module-link="problems">ค้นหาปัญหา</a>
+    </div>
+    <section id="book-module" data-module-root="books">
+      <header>
+        <a href="#today" class="brand"
+          ><span class="mark">sb.</span
+          ><span>SECOND BRAIN<small>พื้นที่เล็ก ๆ สำหรับความคิดที่เติบโต</small></span></a
+        ><button id="settings" aria-label="ตั้งค่า">⚙</button>
+      </header>
+      <main id="main"><p>กำลังเปิดพื้นที่ความคิด…</p></main>
+      <nav id="nav" aria-label="เมนูหลัก"></nav>
+      <dialog id="editor"><div id="editor-content"></div></dialog>
+    </section>
+    <section id="problem-module" data-module-root="problems" hidden>
+      <header>
+        <a href="#problems/home" class="brand"
+          ><span class="mark">?</span
+          ><span>ค้นหาปัญหา<small>พื้นที่สำหรับสังเกตและทำความเข้าใจ</small></span></a
+        ><a
+          class="settings-link"
+          href="#problems/settings"
+          aria-label="ตั้งค่าค้นหาปัญหา"
+          >⚙</a
+        >
+      </header>
+      <main><p>กำลังเปิดคลังปัญหา…</p></main>
+      <nav aria-label="เมนูค้นหาปัญหา"></nav>
+    </section>
+    <dialog id="update-dialog" aria-label="อัปเดตแอป"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="src/app/bootstrap.js"></script>
+  </body>
+</html>
