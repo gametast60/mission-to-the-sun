@@ -1,6 +1,7 @@
-import { uid, day } from "../domain/model.js";
+import { uid, day, readingPosition, readingType } from "../domain/model.js";
 export function createEditor(ctx) {
   const { $, dialog, rows, find, title, button, labels, esc, card } = ctx;
+  const readingLabels = { highlight: "ไฮไลต์ข้อความ", bookmark: "คั่นหน้า", note: "บันทึกการอ่าน" };
   const input = (key, label, v = "", type = "text") =>
     `<label for="f-${key}">${label}</label><input id="f-${key}" name="${key}" type="${type}" value="${esc(v)}">`;
   const area = (key, label, v = "") =>
@@ -45,11 +46,21 @@ export function createEditor(ctx) {
         input("progress", "อ่านถึงหน้า", r.progress || 0, "number") +
         input("total", "จำนวนหน้า", r.total || 0, "number") +
         area("summary", "สรุป 3 ประโยค", r.summary);
-    if (k === "journals")
+    if (k === "journals" && readingType(r) !== "note") {
+      const type = readingType(r), bookmark = type === "bookmark";
+      f = `<div class="reading-context"><strong>${esc(title("sources", r.sourceId))}</strong><small>${bookmark ? "เก็บตำแหน่งไว้กลับมาอ่าน" : "เก็บข้อความสำคัญไว้กลับมาทบทวน"}</small></div>
+        <div class="reading-fields"><div>${input("chapter", "บท", r.chapter)}</div><div>${input("pageNumber", "หน้า", r.pageNumber)}</div></div>
+        ${bookmark ? '<small>กรอกแค่บทหรือหน้าอย่างใดอย่างหนึ่งก็ได้</small>' : area("body", "ข้อความที่ไฮไลต์", r.body)}
+        ${area("remark", "ความคิดเพิ่ม (ไม่บังคับ)", r.remark)}
+        <details><summary>วันที่บันทึก</summary>${input("date", "วันที่", r.date || day(), "date")}</details>`;
+    }
+    if (k === "journals" && readingType(r) === "note")
       f +=
         select("sourceId", "แหล่งที่มา", choices("sources"), r.sourceId) +
         input("date", "วันที่", r.date || day(), "date") +
-        input("pages", "บท / หน้า", r.pages) +
+        '<div class="reading-fields"><div>' + input("chapter", "บท", r.chapter) +
+        '</div><div>' + input("pageNumber", "หน้า", r.pageNumber) + '</div></div>' +
+        (r.pages ? input("pages", "บท / หน้า (จากบันทึกเดิม)", r.pages) : "") +
         select(
           "mode",
           "รูปแบบ",
@@ -122,7 +133,7 @@ export function createEditor(ctx) {
       f +=
         input("date", "วันที่", r.date || day(), "date") +
         area("body", "เรียนรู้อะไร ทดลองอะไร และจะทำอะไรต่อ?", r.body);
-    dialog.innerHTML = `<div class="sheet-head row between"><h3>${labels[k]}</h3><div class="row">${button("ค้นหาปัญหา", "goto", "problems/home")}${button("ปิด", "close")}</div></div><form id="form"><div class="sheet">${f}</div><div class="sheet-foot row between"><small id="save-status">ร่างยังไม่บันทึก</small><button class="primary" type="submit">เก็บ${k === "inbox" ? "ความคิด" : "บันทึก"}</button></div></form>`;
+    dialog.innerHTML = `<div class="sheet-head row between"><h3>${k === "journals" ? readingLabels[readingType(r)] : labels[k]}</h3><div class="row">${button("ค้นหาปัญหา", "goto", "problems/home")}${button("ปิด", "close")}</div></div><form id="form"><div class="sheet">${f}</div><div class="sheet-foot row between"><small id="save-status">ร่างยังไม่บันทึก</small><button class="primary" type="submit">${k === "journals" && readingType(r) !== "note" ? "บันทึก" + (readingType(r) === "bookmark" ? "ที่คั่นหน้า" : "ไฮไลต์") : "เก็บ" + (k === "inbox" ? "ความคิด" : "บันทึก")}</button></div></form>`;
     if (!dialog.open) dialog.showModal();
     await flushDraft();
   }
@@ -158,13 +169,49 @@ export function createEditor(ctx) {
     ctx.current = null;
     dialog.close();
   }
-  async function detail(k, id) {
+  function sourceTimeline(source, view) {
+    const isBook = source.type === "book";
+    const all = rows("journals").filter((j) => j.sourceId === source.id)
+      .sort((a, b) => (b.date || "").localeCompare(a.date || "") ||
+        (b.createdAt || "").localeCompare(a.createdAt || ""));
+    const entries = view === "all" ? all : all.filter((j) => readingType(j) === view);
+    const filters = [["all", "ทั้งหมด"], ["highlight", "ไฮไลต์"], ["bookmark", "ที่คั่นหน้า"], ["note", "บันทึก"]]
+      .map(([value, label]) => '<button aria-pressed="' + (view === value) + '" data-action="source-filter" data-id="' + esc(source.id) + '" data-kind="' + value + '">' + label + '</button>').join("");
+    return '<section class="reading-timeline"><h2>รายการที่เก็บไว้ <small>' + all.length + ' รายการ</small></h2>'
+      + (isBook ? '<div class="reading-filters" aria-label="กรองรายการในเล่ม">' + filters + '</div>' : "")
+      + (entries.map((j) => {
+        const type = readingType(j);
+        const meta = [readingPosition(j), j.date].filter(Boolean).map(esc).join(" · ");
+        const body = j.summary || j.body || "";
+        const heading = type === "bookmark" ? (readingPosition(j) || j.title) : j.title;
+        return '<article class="reading-entry reading-' + type + '"><div class="row between"><small>' + readingLabels[type] + '</small>' + button("แก้ไข", "edit-reading", j.id, "journals") + '</div>'
+          + '<h3>' + esc(heading) + '</h3>' + (meta ? '<small>' + meta + '</small>' : "")
+          + (body && type !== "highlight" ? '<p class="prose">' + esc(body) + '</p>' : "")
+          + (type === "highlight" ? '<p class="prose reading-quote">' + esc(j.body || "") + '</p>' : "")
+          + (j.remark ? '<p class="prose muted">' + esc(j.remark) + '</p>' : "")
+          + button("เปิดรายการ", "detail", j.id, "journals") + '</article>';
+      }).join("") || '<div class="empty">ยังไม่มีรายการในมุมมองนี้</div>') + '</section>';
+  }
+  async function detail(k, id, view = "all") {
     await close();
     const r = find(k, id);
-    let content = `<div class="eyebrow">${labels[k]}</div><h1>${esc(r.title)}</h1>`;
+    if (!r || r.deletedAt) return;
+    const isBook = k === "sources" && r.type === "book";
+    let content = '<div class="eyebrow">' + (isBook ? "หนังสือของฉัน" : k === "journals" ? readingLabels[readingType(r)] : labels[k]) + '</div><h1>' + esc(r.title) + '</h1>';
+    if (isBook) {
+      content += '<p class="muted">' + esc([r.author, r.progress ? "อ่านถึงหน้า " + r.progress : ""].filter(Boolean).join(" · ")) + '</p><div class="reading-actions">'
+        + button("✦ ไฮไลต์ข้อความ", "from-highlight", id, "", "primary")
+        + button("⚑ คั่นหน้า", "from-bookmark", id)
+        + '</div><p class="muted reading-hint">เก็บข้อความสำคัญหรือคั่นหน้าไว้แล้วกลับมาอ่านทีหลัง</p>';
+    }
+    if (k === "journals") {
+      const meta = [readingPosition(r), r.date].filter(Boolean).map(esc).join(" · ");
+      if (meta) content += '<p class="muted">' + meta + '</p>';
+      if (r.remark) content += '<h3>ความคิดเพิ่ม</h3><p class="prose">' + esc(r.remark) + '</p>';
+    }
     for (const [key, label] of [
       ["summary", "สรุป"],
-      ["body", "ความคิดของฉัน"],
+      ["body", k === "journals" && readingType(r) === "highlight" ? "ข้อความที่ไฮไลต์" : "ความคิดของฉัน"],
       ["goal", "ผลลัพธ์ที่ต้องการ"],
       ["next", "ขั้นต่อไป"],
       ["understand", "ความเข้าใจ"],
@@ -197,7 +244,7 @@ export function createEditor(ctx) {
     content +=
       '<div class="row" style="margin:20px 0">' + button("แก้ไข", "edit", id, k);
     if (k === "sources") content += button("＋ บันทึกการอ่าน", "from-source", id);
-    if (["inbox", "journals"].includes(k))
+    if (["inbox", "journals"].includes(k) && !(k === "journals" && readingType(r) === "bookmark"))
       content += button("สกัดเป็นแนวคิด", "extract", id, k);
     if (k === "concepts")
       content +=
@@ -246,13 +293,7 @@ export function createEditor(ctx) {
           .map((a) => card("actions", a))
           .join("");
     }
-    if (k === "sources")
-      content +=
-        "<h2>บันทึกจากแหล่งนี้</h2>" +
-        rows("journals")
-          .filter((j) => j.sourceId === id)
-          .map((j) => card("journals", j))
-          .join("");
+    if (k === "sources") content += sourceTimeline(r, view);
     dialog.innerHTML = `<div class="sheet-head row between"><small>อ่านและต่อยอด</small>${button("ปิด", "close")}</div><div class="sheet">${content}</div>`;
     dialog.showModal();
   }

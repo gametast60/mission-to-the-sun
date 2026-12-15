@@ -162,6 +162,7 @@ const fs = require("node:fs");
     } finally {
       fs.writeFileSync("sw.js", swOriginal);
     }
+    await require("./integration/reading-flow.cjs")(page, context);
     assert.deepEqual(errors, []);
     console.log(
       "PASS capture/concept/card, draft reload, offline, project/actions, backup/restore, actual service-worker upgrade preserves data, mobile/desktop layout, no JS errors",

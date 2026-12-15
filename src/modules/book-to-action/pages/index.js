@@ -1,4 +1,4 @@
-import { kinds, day } from "../domain/model.js";
+import { kinds, day, readingPosition, readingType } from "../domain/model.js";
 export function createPages(ctx) {
   function empty(
     t = "พื้นที่นี้ยังว่าง",
@@ -23,7 +23,17 @@ export function createPages(ctx) {
     const pending = rows("cards").filter(
       (c) => c.due <= day() && !find("concepts", c.conceptId)?.deletedAt,
     );
-    return `<div class="eyebrow">YOUR PERSONAL KNOWLEDGE SPACE · ${day()}</div><h1>ให้ความคิดดี ๆ<br>มีที่ไปต่อ<span style="color:var(--gold)">.</span></h1><p class="muted">เก็บสิ่งที่เรียนรู้ เชื่อมสิ่งที่เข้าใจ แล้วนำไปใช้จริง</p><div class="hero"><div class="eyebrow">A SMALL THOUGHT, A NEW POSSIBILITY</div><h2 style="margin-top:8px">วันนี้มีอะไรอยากเก็บไว้?</h2><p>ไม่ต้องเรียบเรียงให้สมบูรณ์ เริ่มจากหนึ่งความคิดก็พอ</p>${button("＋ จดความคิด", "new", "", "inbox", "primary")} ${button("เขียนร่างต่อ", "resume")}</div><div class="row">${button("กล่องรับความคิด · " + rows("inbox").length, "goto", "inbox")}${button("ทบทวนวันนี้ · " + pending.length, "goto", "review")}</div><h2>กำลังต่อยอด</h2><div class="grid">${
+    const books = rows("sources").filter((r) => r.type === "book");
+    const bookIds = new Set(books.map((r) => r.id));
+    const recent = rows("journals").filter((r) => bookIds.has(r.sourceId))
+      .sort((a,b) => (b.createdAt || b.date || "").localeCompare(a.createdAt || a.date || ""))[0];
+    const book = recent ? find("sources", recent.sourceId) : books.at(-1);
+    const spot = recent ? readingPosition(recent) : book?.progress ? "หน้า " + book.progress : "";
+    const latestType = recent && { bookmark: "คั่นไว้", highlight: "ไฮไลต์ล่าสุด", note: "บันทึกล่าสุด" }[readingType(recent)];
+    return `<div class="eyebrow">BOOK TO ACTION · ${day()}</div><h1>เก็บสิ่งที่อยากกลับมาอ่าน</h1><p class="muted">ไฮไลต์จุดสำคัญ คั่นหน้าที่อ่านค้าง แล้วบันทึกความคิดของตัวเอง</p>
+      <div class="reading-actions reading-quick">${button("＋ เพิ่มหนังสือ", "add-book", "", "", "primary")}${button("＋ แหล่งอื่น", "add-other-source")}${button("＋ จดความคิด", "new", "", "inbox")}</div>
+      ${book ? '<div class="hero reading-continue"><div class="eyebrow">อ่านต่อจากเล่มเดิม</div><h2>' + ctx.esc(book.title) + '</h2><p>' + ctx.esc(spot ? (latestType || "อ่านถึง") + " · " + spot : "เปิดเล่มเดิมเพื่อไฮไลต์หรือคั่นหน้าเพิ่ม") + '</p>' + button("เปิดเล่มที่อ่านค้าง", "detail", book.id, "sources", "primary") + '</div>' : '<div class="hero reading-continue"><h2>เริ่มจากหนังสือเล่มที่กำลังอ่าน</h2><p>เพิ่มชื่อเล่มครั้งเดียว แล้วกลับมาจดหรือคั่นหน้าได้เรื่อย ๆ</p></div>'}
+      <div class="row">${button("ดูหนังสือและแหล่งความรู้ทั้งหมด", "open-sources")}${button("เขียนร่างต่อ", "resume")}</div><div class="row">${button("กล่องรับความคิด · " + rows("inbox").length, "goto", "inbox")}${button("ทบทวนวันนี้ · " + pending.length, "goto", "review")}</div><h2>กำลังต่อยอด</h2><div class="grid">${
       rows("projects")
         .filter((p) => p.status !== "done")
         .slice(0, 3)

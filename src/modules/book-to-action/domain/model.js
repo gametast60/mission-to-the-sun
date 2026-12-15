@@ -228,3 +228,30 @@ export function markdown(s) {
       .join("\n\n")
   );
 }
+export function readingPosition(record) {
+  return [
+    record.chapter && "บท " + record.chapter,
+    record.pageNumber && "หน้า " + record.pageNumber,
+  ].filter(Boolean).join(" · ") || record.pages || "";
+}
+export function readingType(record) {
+  return ["highlight", "bookmark"].includes(record.entryType)
+    ? record.entryType
+    : "note";
+}
+export function prepareReadingEntry(record, source) {
+  const type = readingType(record);
+  if (type === "note") return record;
+  if (!source || source.deletedAt || source.type !== "book")
+    throw Error("กรุณาเลือกหนังสือที่ยังอยู่ในคลัง");
+  for (const key of ["chapter", "pageNumber", "body", "remark"])
+    record[key] = String(record[key] ?? "").trim();
+  if (type === "highlight" && !record.body)
+    throw Error("กรุณากรอกข้อความที่ต้องการไฮไลต์");
+  if (type === "bookmark" && !record.chapter && !record.pageNumber)
+    throw Error("ใส่เลขหน้าหรือบทอย่างน้อยหนึ่งอย่าง");
+  record.title = type === "highlight"
+    ? record.body.replace(/\s+/g, " ").slice(0, 72)
+    : "คั่นหน้า · " + readingPosition(record);
+  return record;
+}

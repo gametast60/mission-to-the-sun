@@ -9,6 +9,7 @@ import {
   parseBackup,
   markdown,
   rate,
+  prepareReadingEntry,
 } from "./domain/model.js";
 import { openStore } from "./data/storage.js";
 import { rawRecovery, recover } from "./services/recovery.js";
@@ -190,12 +191,21 @@ export async function createBookModule({ root, updates, notify }) {
       const d = captureDraft(),
         r = d.record,
         k = d.kind;
-      if (!r.title.trim()) {
+      if (k === "journals") prepareReadingEntry(r, find("sources", r.sourceId));
+      if (!r.title?.trim()) {
         if (k === "inbox" && r.body?.trim())
           r.title = r.body.trim().slice(0, 60);
         else throw Error("กรุณาระบุชื่อ");
       }
       if (k === "sources") {
+        const normalTitle = (text) => String(text || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+        const existing = find("sources", r.id);
+        if (r.type === "book" && (!existing || existing.type !== "book" || normalTitle(existing.title) !== normalTitle(r.title)) && rows("sources").some((source) =>
+          source.id !== r.id && source.type === "book" &&
+          normalTitle(source.title) === normalTitle(r.title) &&
+          (!normalTitle(source.author) || !normalTitle(r.author) ||
+            normalTitle(source.author) === normalTitle(r.author))
+        )) throw Error("มีหนังสือเล่มนี้อยู่แล้ว เปิดจากชั้นหนังสือเพื่อจดต่อได้เลย");
         r.total = Number(r.total);
         r.progress = Number(r.progress);
         if (
@@ -228,6 +238,10 @@ export async function createBookModule({ root, updates, notify }) {
       current = null;
       dialog.close();
       render();
+      if (k === "journals" && r.sourceId && !find("sources", r.sourceId)?.deletedAt && find("sources", r.sourceId))
+        await detail("sources", r.sourceId);
+      if (k === "sources")
+        await detail("sources", r.id);
       toast("บันทึกแล้ว");
     } catch (e) {
       toast(e.message);
@@ -259,6 +273,19 @@ export async function createBookModule({ root, updates, notify }) {
         else toast("ไม่มีร่างค้างอยู่");
       }
       if (a === "from-source") await edit("journals", "", { sourceId: id });
+      if (a === "from-highlight" || a === "from-bookmark")
+        await edit("journals", "", { sourceId: id, entryType: a === "from-highlight" ? "highlight" : "bookmark" });
+      if (a === "edit-reading") await edit("journals", id);
+      if (a === "source-filter") await detail("sources", id, k);
+      if (a === "add-book") await edit("sources", "", { type: "book" });
+      if (a === "add-other-source") await edit("sources", "", { type: "article" });
+      if (a === "open-sources") {
+        filter = "sources";
+        query = "";
+        await close();
+        if (page === "library") render();
+        else location.hash = "library";
+      }
       if (a === "extract") {
         const r = find(k, id);
         await edit("concepts", "", {

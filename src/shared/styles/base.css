@@ -415,3 +415,44 @@ progress {
     scroll-behavior: auto !important;
   }
 }
+/* Book to Action: reading tools. Styles do not affect Problem Finding. */
+#book-module .reading-actions,
+#book-module .reading-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#book-module .reading-quick {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0;
+}
+#book-module .reading-actions button { padding-inline: 7px; }
+#book-module .reading-continue h2 { margin: 4px 0; overflow-wrap: anywhere; }
+#book-module .reading-context {
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 13px;
+}
+#book-module .reading-hint { margin: 8px 0; }
+#book-module .reading-timeline h2 small { font-size: .65em; margin-inline-start: 8px; }
+#book-module .reading-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#book-module .reading-filters button { min-height: 44px; padding: 5px 10px; border-radius: 22px; }
+#book-module .reading-filters button[aria-pressed="true"] { background: var(--green); color: var(--bg); }
+#book-module .reading-entry {
+  margin-bottom: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--green);
+  border-radius: 13px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+#book-module .reading-entry button { min-height: 44px; padding: 4px 10px; }
+#book-module .reading-entry h3 { margin: 2px 0; }
+#book-module .reading-entry p { margin: 8px 0; }
+#book-module .reading-highlight { border-inline-start-color: var(--gold); }
+#book-module .reading-quote { padding: 8px; background: var(--soft); border-radius: 8px; }
+#book-module .reading-bookmark { border-inline-start-color: #7292bb; }

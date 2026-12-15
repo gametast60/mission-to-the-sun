@@ -1,6 +1,6 @@
 // Generated. Edit tools/service-worker.template.js instead.
 const PREFIX='second-brain-'+self.registration.scope+'-';
-const CACHE=PREFIX+"073ea3dc5b5a2163ce96";
+const CACHE=PREFIX+"790768f0459a5e2a31fb";
 const FILES=["assets/icon-192.png","assets/icon-512.png","assets/icon.svg","assets/maskable.svg","index.html","manifest.json","src/app/bootstrap.js","src/app/module-registry.js","src/app/router.js","src/app/shell.js","src/modules/book-to-action/components/editor.js","src/modules/book-to-action/data/storage.js","src/modules/book-to-action/domain/model.js","src/modules/book-to-action/index.js","src/modules/book-to-action/pages/index.js","src/modules/book-to-action/services/recovery.js","src/modules/problem-finder/data/repository.js","src/modules/problem-finder/domain/model.js","src/modules/problem-finder/index.js","src/modules/problem-finder/pages/recovery.js","src/modules/problem-finder/pages/views.js","src/modules/problem-finder/services/problems.js","src/modules/problem-finder/services/recovery.js","src/modules/problem-finder/styles/module.css","src/platform/backup/file-io.js","src/platform/lifecycle.js","src/platform/pwa/registration.js","src/platform/pwa/update-state.js","src/platform/pwa/updater.js","src/platform/storage/indexed-db.js","src/shared/styles/base.css","src/shared/styles/shell.css","src/shared/ui/appearance.js","src/shared/utils/text.js"];
 const allowed = new Set(
   FILES.map((f) => new URL(f, self.registration.scope).href),
