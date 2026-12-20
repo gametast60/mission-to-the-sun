@@ -1,4 +1,4 @@
-import { kinds, day, readingPosition, readingType } from "../domain/model.js";
+import { trashItems, day, readingPosition, readingType } from "../domain/model.js";
 export function createPages(ctx) {
   function empty(
     t = "พื้นที่นี้ยังว่าง",
@@ -117,19 +117,13 @@ export function createPages(ctx) {
   }
   function trash() {
     const { s, labels, esc, button } = ctx;
-    return `<h1>ถังขยะ</h1><p class="muted">รายการที่ลบยังเก็บไว้และกู้คืนได้ การเชื่อมโยงเดิมยังอยู่</p>${
-      kinds
-        .filter((k) => labels[k])
-        .flatMap((k) =>
-          s[k]
-            .filter((r) => r.deletedAt)
-            .map(
-              (r) =>
-                `<div class="card"><h3>${esc(r.title)}</h3><p>${labels[k]}</p>${button("กู้คืน", "restore", r.id, k)}</div>`,
-            ),
-        )
-        .join("") || empty("ไม่มีรายการในถังขยะ")
-    }`;
+    const items = trashItems(s);
+    return '<h1>ถังขยะ</h1><p class="muted">ลบถาวรเฉพาะใน Book to Action เท่านั้น</p>' +
+      (items.length ? button("ล้างถังขยะทั้งหมด", "empty-trash", "", "", "danger") +
+        items.map(({kind:k, record:r}) =>
+          '<div class="card"><h3>'+esc(r.title)+'</h3><p>'+labels[k]+'</p><div class="row">'+
+          button("กู้คืน","restore",r.id,k)+button("ลบถาวร","purge",r.id,k,"danger")+'</div></div>'
+        ).join("") : empty("ไม่มีรายการในถังขยะ"));
   }
   return {
     empty,

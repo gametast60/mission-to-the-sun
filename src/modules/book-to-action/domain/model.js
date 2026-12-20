@@ -43,6 +43,20 @@ export function validate(s) {
     }
   }
   const has = (k, id) => s[k].some((r) => r.id === id);
+  for (const { recallQuestions } of s.sources) {
+    if (recallQuestions === undefined) continue;
+    const ids = new Set();
+    if (!Array.isArray(recallQuestions)) throw Error("รายการโจทย์ไม่ถูกต้อง");
+    for (const q of recallQuestions) {
+      const fields = ["id", "chapter", "page", "prompt"];
+      if (!q || !fields.every((key) => typeof q[key] === "string") ||
+          Object.keys(q).some((key) => key !== "highlightId" && !fields.includes(key)) ||
+          ("highlightId" in q && (typeof q.highlightId !== "string" || !q.highlightId.trim())) ||
+          !q.id || ids.has(q.id) || !q.prompt.trim() || !q.chapter.trim())
+        throw Error("ข้อมูลโจทย์ไม่ถูกต้อง");
+      ids.add(q.id);
+    }
+  }
   for (const source of s.sources)
     if (
       source.type === "book" &&
@@ -82,7 +96,7 @@ export function validate(s) {
       throw Error("โปรเจ็กต์อ้างอิงแนวคิดที่ไม่มี");
   for (const c of s.cards) {
     if (
-      !has("concepts", c.conceptId) ||
+      (c.conceptId !== null && !has("concepts", c.conceptId)) ||
       !Number.isInteger(c.stage) ||
       c.stage < 0 ||
       c.stage > 4 ||
@@ -93,6 +107,32 @@ export function validate(s) {
   for (const e of s.events)
     if (!has("cards", e.cardId)) throw Error("ประวัติทบทวนไม่มีการ์ดต้นทาง");
   return s;
+}
+// Only records visible in this module's trash can be selected for permanent removal.
+export function trashItems(s, kind, id) {
+  return kinds.filter(k => k !== "links" && k !== "events" && (!kind || kind === k))
+    .flatMap(k => s[k].filter(r => r.deletedAt && (!kind || r.id === id))
+      .map(record => ({kind:k, record})));
+}
+export function purgeTrash(s, items) {
+  const removed = Object.fromEntries(kinds.map(k => [k, new Set()]));
+  const selected = Object.fromEntries(kinds.map(k => [k, new Set()]));
+  for (const {kind, record} of items) selected[kind].add(record.id);
+  for (const {kind, record} of trashItems(s))
+    if (selected[kind].has(record.id)) removed[kind].add(record.id);
+  for (const k of kinds) if (removed[k].size)
+    s[k] = s[k].filter(r => !removed[k].has(r.id));
+  for (const j of s.journals) if (removed.sources.has(j.sourceId)) delete j.sourceId;
+  for (const c of s.concepts) if (removed.journals.has(c.journalId)) delete c.journalId;
+  for (const a of s.actions) {
+    if (removed.concepts.has(a.conceptId)) delete a.conceptId;
+    if (removed.projects.has(a.projectId)) delete a.projectId;
+  }
+  for (const p of s.projects) if (p.conceptIds)
+    p.conceptIds = p.conceptIds.filter(id => !removed.concepts.has(id));
+  for (const c of s.cards) if (removed.concepts.has(c.conceptId)) c.conceptId = null;
+  s.links = s.links.filter(l => !removed.concepts.has(l.from) && !removed.concepts.has(l.to));
+  s.events = s.events.filter(e => !removed.cards.has(e.cardId));
 }
 export function validDate(s) {
   return (

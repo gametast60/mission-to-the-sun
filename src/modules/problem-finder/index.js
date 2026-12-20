@@ -189,6 +189,16 @@ export async function createProblemModule({ root, notify }) {
         await service.trash(id);
         render();
       }
+      if (page === "trash" && (action === "purge" || action === "empty-trash")) {
+        const all = action === "empty-trash";
+        const items = service.read().entries.filter(r => r.deletedAt && (all || r.id === id));
+        if (!items.length) return;
+        const target = all ? "ทุกปัญหาในถังขยะ (" + items.length + " รายการ)" : "“" + items[0].title + "”";
+        if (!confirm("ลบ " + target + " ถาวร? กู้คืนจากถังขยะไม่ได้ ข้อมูลหนังสือจะไม่เปลี่ยน")) return;
+        await service.purge(new Set(items.map(r => r.id)));
+        render();
+        notify("ลบถาวรแล้ว " + items.length + " รายการ");
+      }
       if (action === "restore") {
         await service.restore(id);
         render();

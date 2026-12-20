@@ -1,4 +1,5 @@
 import { createEditor } from "./components/editor.js";
+import { createRecall } from "./components/recall.js";
 import { applyAppearance } from "../../shared/ui/appearance.js";
 import { download } from "../../platform/backup/file-io.js";
 import { escapeHtml as esc } from "../../shared/utils/text.js";
@@ -10,6 +11,8 @@ import {
   markdown,
   rate,
   prepareReadingEntry,
+  trashItems,
+  purgeTrash,
 } from "./domain/model.js";
 import { openStore } from "./data/storage.js";
 import { rawRecovery, recover } from "./services/recovery.js";
@@ -125,6 +128,9 @@ export async function createBookModule({ root, updates, notify }) {
         : "") + (screens[page] || today)();
   }
 
+  const recall = createRecall({ dialog, find, change, button, esc, uid,
+    returnToBook: (id, view) => detail("sources", id, view),
+  });
   const {
     edit,
     captureDraft,
@@ -136,6 +142,7 @@ export async function createBookModule({ root, updates, notify }) {
     select,
     area,
   } = createEditor({
+    recall,
     $,
     dialog,
     rows,
@@ -228,6 +235,11 @@ export async function createBookModule({ root, updates, notify }) {
       r.updatedAt = new Date().toISOString();
       r.createdAt = r.createdAt || r.updatedAt;
       await change((x) => {
+        // A resumed book draft may predate the latest question edits.
+        if (k === "sources") {
+          const questions = x.sources.find((item) => item.id === r.id)?.recallQuestions;
+          if (questions) r.recallQuestions = questions;
+        }
         x[k] = x[k].filter((o) => o.id !== r.id).concat(r);
         if (r.convertedFrom) {
           const item = x.inbox.find((i) => i.id === r.convertedFrom);
@@ -255,6 +267,7 @@ export async function createBookModule({ root, updates, notify }) {
     const { action: a, id, kind: k } = b.dataset;
     b.disabled = true;
     try {
+      if (a.startsWith("recall-")) return await recall.handle(a, id, k);
       if (a === "goto") {
         await close();
         location.hash = id;
@@ -377,6 +390,20 @@ export async function createBookModule({ root, updates, notify }) {
           await close();
           render();
         }
+      }
+      if (a === "purge" || a === "empty-trash") {
+        const all = a === "empty-trash";
+        if (page !== "trash" || (!all && !labels[k])) return;
+        const items = all ? trashItems(s) : trashItems(s, k, id);
+        if (!items.length) return;
+        const count = items.reduce((n, {record}) => n + (record.recallQuestions?.length || 0), 0);
+        const target = all ? "ทุกอย่างในถังขยะ Book to Action (" + items.length + " รายการ)" : "“" + items[0].record.title + "”";
+        const warning = (count ? "\nรวมโจทย์ในหนังสือ " + count + " ข้อ" : "") +
+          (items.some(x => x.kind === "cards") ? "\nรวมประวัติของการ์ดที่ลบ" : "");
+        if (!confirm("ลบ " + target + " ถาวร?" + warning + "\nการเชื่อมโยงที่เกี่ยวข้องจะถูกตัด กู้คืนจากถังขยะไม่ได้")) return;
+        await change(x => purgeTrash(x, items));
+        render();
+        toast("ลบถาวรแล้ว " + items.length + " รายการ");
       }
       if (a === "restore") {
         await change((x) => delete x[k].find((r) => r.id === id).deletedAt);

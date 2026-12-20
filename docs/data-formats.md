@@ -6,6 +6,10 @@ Existing database name `second-brain-v2`, IndexedDB version 1 and domain schema 
 
 The existing `second-brain` JSON format remains supported. Restoring records and the accompanying draft uses one IndexedDB transaction. Restoration never accesses the Problem Finder database.
 
+Book questions live in optional `sources[].recallQuestions`. Each has string fields `id`, `chapter`, `page`, `prompt` and optionally a nonblank `highlightId`. Only an active highlight in the same book can supply the original text. Missing or trashed targets leave questions usable. Practice answers exist only in the active textarea. Older backups with no questions or no links remain readable. Phase 1 builds reject linked questions.
+
+Permanent deletion detaches references from surviving records. Cards retained after deleting their concept use `conceptId: null`. Removing a card removes its review events. Removing a book removes its embedded questions. Both modules limit bulk deletion to their own trashed records.
+
 ## Problem Finder
 
 Database `problem-finder-v1`, IndexedDB version 1, object store `state`, key `current`:

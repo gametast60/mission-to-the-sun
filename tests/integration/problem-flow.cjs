@@ -144,6 +144,20 @@ module.exports = async function problemFlow(page, context) {
   await page.getByRole("button", { name: "กู้คืนปัญหา", exact: true }).click();
   await page.getByText("ยังไม่มีรายการที่ตรงกับการค้นหา", { exact: true }).waitFor();
   await page.getByRole("link", { name: "ตั้งค่าค้นหาปัญหา", exact: true }).click();
+  for (const name of ["ลบถาวร","ล้างถังขยะทั้งหมด"]) {
+    await page.getByRole("link",{name:"คลังปัญหา",exact:false}).first().click();
+    await page.getByRole("button",{name:"ย้ายลงถังขยะ",exact:true}).click();
+    await page.getByRole("link",{name:"ตั้งค่าค้นหาปัญหา",exact:true}).click();
+    await page.getByRole("link",{name:"ถังขยะปัญหา",exact:true}).click();
+    await page.getByRole("button",{name,exact:true}).click();
+    await page.getByText("ยังไม่มีรายการที่ตรงกับการค้นหา",{exact:true}).waitFor();
+    await page.getByRole("link",{name:"ตั้งค่าค้นหาปัญหา",exact:true}).click();
+    if(name==="ลบถาวร"){
+      await page.locator("#pf-restore").setInputFiles(backupPath);
+      await page.getByRole("button",{name:"ยืนยัน",exact:true}).click();
+      await page.locator("#pf-restore").waitFor();
+    }
+  }
   await page.locator("#pf-restore").setInputFiles(backupPath);
   await page.getByRole("button", { name: "ยืนยัน", exact: true }).click();
   await page

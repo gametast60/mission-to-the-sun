@@ -22,6 +22,7 @@ export function createEditor(ctx) {
     )
       return;
     const r = { ...(find(k, id) || {}), ...preset };
+    if (k === "sources") delete r.recallQuestions;
     ctx.current = { kind: k, record: { ...r, id: id || r.id || uid() } };
     let f = input("title", "ชื่อ / ใจความสำคัญ", r.title);
     if (k === "inbox")
@@ -48,8 +49,10 @@ export function createEditor(ctx) {
         area("summary", "สรุป 3 ประโยค", r.summary);
     if (k === "journals" && readingType(r) !== "note") {
       const type = readingType(r), bookmark = type === "bookmark";
+      const chooseBook = !find("sources",r.sourceId) ? select("sourceId", "เลือกหนังสือใหม่",
+        [["", "ยังไม่ระบุ"], ...rows("sources").filter(b => b.type === "book").map(b => [b.id,b.title])], "") : "";
       f = `<div class="reading-context"><strong>${esc(title("sources", r.sourceId))}</strong><small>${bookmark ? "เก็บตำแหน่งไว้กลับมาอ่าน" : "เก็บข้อความสำคัญไว้กลับมาทบทวน"}</small></div>
-        <div class="reading-fields"><div>${input("chapter", "บท", r.chapter)}</div><div>${input("pageNumber", "หน้า", r.pageNumber)}</div></div>
+        ${chooseBook}<div class="reading-fields"><div>${input("chapter", "บท", r.chapter)}</div><div>${input("pageNumber", "หน้า", r.pageNumber)}</div></div>
         ${bookmark ? '<small>กรอกแค่บทหรือหน้าอย่างใดอย่างหนึ่งก็ได้</small>' : area("body", "ข้อความที่ไฮไลต์", r.body)}
         ${area("remark", "ความคิดเพิ่ม (ไม่บังคับ)", r.remark)}
         <details><summary>วันที่บันทึก</summary>${input("date", "วันที่", r.date || day(), "date")}</details>`;
@@ -165,6 +168,7 @@ export function createEditor(ctx) {
     }
   }
   async function close() {
+    ctx.recall.clear();
     await flushDraft();
     ctx.current = null;
     dialog.close();
@@ -175,12 +179,17 @@ export function createEditor(ctx) {
       .sort((a, b) => (b.date || "").localeCompare(a.date || "") ||
         (b.createdAt || "").localeCompare(a.createdAt || ""));
     const entries = view === "all" ? all : all.filter((j) => readingType(j) === view);
+    const counts = new Map();
+    for (const {highlightId} of source.recallQuestions || [])
+      if (highlightId) counts.set(highlightId, (counts.get(highlightId) || 0) + 1);
     const filters = [["all", "ทั้งหมด"], ["highlight", "ไฮไลต์"], ["bookmark", "ที่คั่นหน้า"], ["note", "บันทึก"]]
       .map(([value, label]) => '<button aria-pressed="' + (view === value) + '" data-action="source-filter" data-id="' + esc(source.id) + '" data-kind="' + value + '">' + label + '</button>').join("");
     return '<section class="reading-timeline"><h2>รายการที่เก็บไว้ <small>' + all.length + ' รายการ</small></h2>'
       + (isBook ? '<div class="reading-filters" aria-label="กรองรายการในเล่ม">' + filters + '</div>' : "")
       + (entries.map((j) => {
         const type = readingType(j);
+        const linked = isBook && type === "highlight";
+        const count = linked && counts.get(j.id);
         const meta = [readingPosition(j), j.date].filter(Boolean).map(esc).join(" · ");
         const body = j.summary || j.body || "";
         const heading = type === "bookmark" ? (readingPosition(j) || j.title) : j.title;
@@ -189,7 +198,10 @@ export function createEditor(ctx) {
           + (body && type !== "highlight" ? '<p class="prose">' + esc(body) + '</p>' : "")
           + (type === "highlight" ? '<p class="prose reading-quote">' + esc(j.body || "") + '</p>' : "")
           + (j.remark ? '<p class="prose muted">' + esc(j.remark) + '</p>' : "")
-          + button("เปิดรายการ", "detail", j.id, "journals") + '</article>';
+          + (count ? '<small>มีโจทย์แล้ว ' + count + ' ข้อ</small>' : "")
+          + '<div class="reading-actions">' + button("เปิดรายการ", "detail", j.id, "journals")
+          + (linked ? button("＋ ตั้งโจทย์", "recall-highlight", j.id, view, "primary") : "")
+          + '</div></article>';
       }).join("") || '<div class="empty">ยังไม่มีรายการในมุมมองนี้</div>') + '</section>';
   }
   async function detail(k, id, view = "all") {
@@ -204,6 +216,7 @@ export function createEditor(ctx) {
         + button("⚑ คั่นหน้า", "from-bookmark", id)
         + '</div><p class="muted reading-hint">เก็บข้อความสำคัญหรือคั่นหน้าไว้แล้วกลับมาอ่านทีหลัง</p>';
     }
+    if (isBook) content += ctx.recall.summary(r);
     if (k === "journals") {
       const meta = [readingPosition(r), r.date].filter(Boolean).map(esc).join(" · ");
       if (meta) content += '<p class="muted">' + meta + '</p>';

@@ -37,6 +37,10 @@ export function createProblemService(repository) {
         s.entries.find((r) => r.id === id).deletedAt = new Date().toISOString();
         s.drafts = s.drafts.filter((r) => r.id !== id);
       }),
+    purge: (ids) =>
+      repository.update((s) => {
+        s.entries = s.entries.filter(r => !r.deletedAt || !ids.has(r.id));
+      }),
     restore: (id) =>
       repository.update((s) => {
         delete s.entries.find((r) => r.id === id).deletedAt;

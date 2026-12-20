@@ -12,12 +12,12 @@ export function library(
   state,
   { query = "", filter = "all", sort = "newest", trash = false } = {},
 ) {
-  const q = query.trim().toLocaleLowerCase();
+  const q = trash ? "" : query.trim().toLocaleLowerCase();
   const entries = state.entries
     .filter(
       (e) =>
         !!e.deletedAt === trash &&
-        (filter !== "pinned" || e.review) &&
+        (trash || filter !== "pinned" || e.review) &&
         [e.title, ...e.answers].join(" ").toLocaleLowerCase().includes(q),
     )
     .sort((a, b) => {
@@ -28,7 +28,7 @@ export function library(
     });
   return `<h1>${trash ? "ถังขยะปัญหา" : "คลังปัญหา"}</h1>${
     trash
-      ? '<p class="muted">กู้คืนปัญหาที่เคยลบได้ ข้อมูลหนังสืออยู่แยกกัน</p>'
+      ? '<p class="muted">กู้คืนปัญหาที่เคยลบได้ ข้อมูลหนังสืออยู่แยกกัน</p>' + (entries.length ? button("ล้างถังขยะทั้งหมด", "empty-trash", "", "danger") : "")
       : `${button("＋ บันทึกปัญหา", "new", "", "primary")}
   <div class="pf-filters"><label>ค้นหาปัญหา<input id="pf-search" type="search" value="${esc(query)}" placeholder="ค้นชื่อหรือคำตอบ…"></label>
   <label>สถานะ<select id="pf-filter"><option value="all" ${filter === "all" ? "selected" : ""}>ทั้งหมด</option><option value="pinned" ${filter === "pinned" ? "selected" : ""}>ศึกษาต่อ</option></select></label>
@@ -43,7 +43,7 @@ export function library(
     )
     .join("")}</select></label></div>`
   }
-  <div id="pf-results">${entries.map((e) => `<article class="card"><small>${esc(e.date || "ยังไม่ระบุวันที่")}</small><h3>${esc(e.title)}</h3><p class="body">${esc(e.answers[0])}</p>${e.review ? '<span class="tag">ศึกษาต่อ</span>' : ""}<div class="row">${trash ? button("กู้คืนปัญหา", "restore", e.id) : button("อ่าน", "read", e.id) + button("แก้ไข", "edit", e.id) + button(e.review ? "เลิกปักหมุด" : "ปักหมุดศึกษาต่อ", "pin", e.id) + button("ย้ายลงถังขยะ", "trash", e.id, "danger")}</div></article>`).join("") || '<div class="empty">ยังไม่มีรายการที่ตรงกับการค้นหา</div>'}</div>`;
+  <div id="pf-results">${entries.map((e) => `<article class="card"><small>${esc(e.date || "ยังไม่ระบุวันที่")}</small><h3>${esc(e.title)}</h3><p class="body">${esc(e.answers[0])}</p>${e.review ? '<span class="tag">ศึกษาต่อ</span>' : ""}<div class="row">${trash ? button("กู้คืนปัญหา", "restore", e.id) + button("ลบถาวร", "purge", e.id, "danger") : button("อ่าน", "read", e.id) + button("แก้ไข", "edit", e.id) + button(e.review ? "เลิกปักหมุด" : "ปักหมุดศึกษาต่อ", "pin", e.id) + button("ย้ายลงถังขยะ", "trash", e.id, "danger")}</div></article>`).join("") || '<div class="empty">ยังไม่มีรายการที่ตรงกับการค้นหา</div>'}</div>`;
 }
 export function editor(e, step) {
   const p = protocols[step];
